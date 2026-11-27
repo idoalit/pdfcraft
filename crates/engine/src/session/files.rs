@@ -573,19 +573,29 @@ impl Session {
     /// A new file (Combine, Extract, Split, Create) as bytes, checked like a save before anyone
     /// writes it (#1698, #2166): it reopens, and shows the pages it was built from.
     pub(crate) fn write_new(&self, doc: &pdfcraft_cos::Document) -> Result<Arc<Vec<u8>>, EditError> {
-        let bytes = self.write_unchecked(doc)?;
-        let expected = pdfcraft_organize::page_count(doc)?;
-        pdfcraft_cos::Document::open(bytes.clone()).map_err(|e| EditError::Reopen(e.to_string()))?;
-        pdfcraft_render::check_pages(bytes.clone(), None, expected).map_err(|e| EditError::Reopen(e.to_string()))?;
-        Ok(bytes)
+        write_checked(doc, self.now())
     }
 
     /// [`Self::write_new`] without the check, for bytes nobody writes: measuring a part's size.
-    /// Like a save, a new file never carries a typed Password-field value (#3926): Extract and
-    /// Split copy the fields of the pages they take.
     fn write_unchecked(&self, doc: &pdfcraft_cos::Document) -> Result<Arc<Vec<u8>>, EditError> {
-        let opts = SaveOptions { mod_date: self.now().map(pdfcraft_cos::pdf_date), ..SaveOptions::default() };
-        let doc = writable(doc)?;
-        write_full(&doc, &opts).map(Arc::new).map_err(|e| EditError::Write(e.to_string()))
+        write_unchecked(doc, self.now())
     }
+}
+
+/// [`Session::write_new`] away from the session (a mail merge row on a worker thread), with `now`
+/// the `/ModDate` time.
+pub(crate) fn write_checked(doc: &pdfcraft_cos::Document, now: Option<i64>) -> Result<Arc<Vec<u8>>, EditError> {
+    let bytes = write_unchecked(doc, now)?;
+    let expected = pdfcraft_organize::page_count(doc)?;
+    pdfcraft_cos::Document::open(bytes.clone()).map_err(|e| EditError::Reopen(e.to_string()))?;
+    pdfcraft_render::check_pages(bytes.clone(), None, expected).map_err(|e| EditError::Reopen(e.to_string()))?;
+    Ok(bytes)
+}
+
+/// Like a save, a new file never carries a typed Password-field value (#3926): Extract and Split
+/// copy the fields of the pages they take.
+fn write_unchecked(doc: &pdfcraft_cos::Document, now: Option<i64>) -> Result<Arc<Vec<u8>>, EditError> {
+    let opts = SaveOptions { mod_date: now.map(pdfcraft_cos::pdf_date), ..SaveOptions::default() };
+    let doc = writable(doc)?;
+    write_full(&doc, &opts).map(Arc::new).map_err(|e| EditError::Write(e.to_string()))
 }

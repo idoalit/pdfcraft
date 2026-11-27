@@ -254,7 +254,25 @@ impl PdfCraftApp {
         let hotbar = settings::Hotbar { tools: Some(self.hotbar.tools.clone()) };
         // Kept only while the preference is on.
         let session = settings::Session { last_session: self.reopen_last_session.then(|| json_text(&self.session_to_save())).flatten() };
-        PdfCraftSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }
+        let c = &self.mail_config;
+        let text = |s: &str| (!s.trim().is_empty()).then(|| s.trim().to_string());
+        let mail = settings::Mail {
+            host: text(&c.host),
+            port: Some(c.port),
+            security: Some(
+                match c.security {
+                    pdfcraft_smtp::Security::StartTls => "starttls",
+                    pdfcraft_smtp::Security::Tls => "tls",
+                    pdfcraft_smtp::Security::None => "none",
+                }
+                .to_string(),
+            ),
+            username: text(&c.username),
+            from_name: text(&c.from_name),
+            from_address: text(&c.from_address),
+            delay_ms: Some(self.mail_delay_ms),
+        };
+        PdfCraftSettings { mail, layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }
     }
 
     /// Hands the app the settings store it saves the preferences to from now on (the launch opens it).
@@ -275,6 +293,31 @@ impl PdfCraftApp {
         self.apply_comment(&s.comment);
         self.apply_signature(&s.signature);
         self.apply_session(&s.session);
+        self.apply_mail(&s.mail);
+    }
+
+    fn apply_mail(&mut self, m: &settings::Mail) {
+        let c = &mut self.mail_config;
+        if let Some(security) = m.security.as_deref() {
+            c.security = match security {
+                "tls" => pdfcraft_smtp::Security::Tls,
+                "none" => pdfcraft_smtp::Security::None,
+                _ => pdfcraft_smtp::Security::StartTls,
+            };
+        }
+        for (field, value) in
+            [(&mut c.host, &m.host), (&mut c.username, &m.username), (&mut c.from_name, &m.from_name), (&mut c.from_address, &m.from_address)]
+        {
+            if let Some(v) = value {
+                *field = v.clone();
+            }
+        }
+        if let Some(port) = m.port.filter(|p| *p > 0) {
+            c.port = port;
+        }
+        if let Some(delay) = m.delay_ms {
+            self.mail_delay_ms = delay.min(600_000);
+        }
     }
 
     fn apply_hotbar(&mut self, s: &settings::Hotbar) {

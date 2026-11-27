@@ -331,6 +331,25 @@ pub static TOOL_GROUPS: &[ToolGroup] = &[
         }],
     },
     ToolGroup {
+        id: "mailmerge",
+        label: "Mail merge",
+        icon: "files",
+        hue: TEAL,
+        badge: None,
+        availability: Ready,
+        sections: &[ToolSection {
+            title: "Mail merge",
+            items: &[
+                item("Load recipient data", "file-spreadsheet", "mailmerge.load_data", Ready),
+                item("Place merge field", "text-cursor-input", "mailmerge.add_field", Ready),
+                item("Preview merge row", "file-search", "mailmerge.preview", Ready),
+                item("Generate merged PDFs", "files", "mailmerge.generate", Ready),
+                item("Generate and email", "send", "mailmerge.send", Ready),
+                item("Email settings", "settings-2", "mailmerge.email_settings", Ready),
+            ],
+        }],
+    },
+    ToolGroup {
         id: "form",
         label: "Prepare a form",
         icon: "text-cursor-input",
@@ -564,7 +583,7 @@ pub static TOOL_CATEGORIES: &[ToolCategory] = &[
     ToolCategory { label: "Review & Compare", groups: &["comment", "stamp", "compare", "measure"] },
     ToolCategory { label: "Forms & Signatures", groups: &["fill_sign", "form", "certificate"] },
     ToolCategory { label: "Protect & Standardize", groups: &["protect", "redact", "accessibility", "standards", "print_production"] },
-    ToolCategory { label: "Customize & Automate", groups: &["actions", "javascript", "search_index", "ai"] },
+    ToolCategory { label: "Customize & Automate", groups: &["actions", "mailmerge", "javascript", "search_index", "ai"] },
 ];
 
 #[cfg(test)]

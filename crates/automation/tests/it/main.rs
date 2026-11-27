@@ -15,6 +15,7 @@ mod form_bulk;
 mod hostile_args;
 mod link_javascript;
 mod list_selection;
+mod mail_merge;
 mod model_3d;
 mod model_render;
 mod office;

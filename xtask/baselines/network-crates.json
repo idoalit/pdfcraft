@@ -7,6 +7,12 @@
   },
   {
     "crate": "pdfcraft-cli",
+    "name": "lettre",
+    "reachable": true,
+    "path": "pdfcraft-cli -> pdfcraft-smtp -> lettre"
+  },
+  {
+    "crate": "pdfcraft-cli",
     "name": "reqwest",
     "reachable": true,
     "path": "pdfcraft-cli -> craft -> craft-print -> winprint -> reqwest"
@@ -15,13 +21,13 @@
     "crate": "pdfcraft-cli",
     "name": "socket2",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-platform -> wasm-bindgen-futures -> tokio -> socket2"
+    "path": "pdfcraft-cli -> pdfcraft-smtp -> lettre -> socket2"
   },
   {
     "crate": "pdfcraft-cli",
     "name": "tokio",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-platform -> wasm-bindgen-futures -> tokio"
+    "path": "pdfcraft-cli -> pdfcraft-smtp -> lettre -> tokio"
   },
   {
     "crate": "pdfcraft-cli",

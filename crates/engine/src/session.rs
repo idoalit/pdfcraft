@@ -21,6 +21,7 @@ use crate::{
 
 mod editing;
 mod files;
+pub(crate) use files::write_checked;
 mod save;
 mod view;
 

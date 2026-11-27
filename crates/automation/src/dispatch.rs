@@ -54,6 +54,9 @@ impl Automation {
         let a = Args(args);
         let out = match name {
             "doc_bates_multi" => self.doc_bates_multi(&a)?,
+            "merge_preview" => self.merge_preview(&a)?,
+            "merge_generate" => self.merge_generate(&a)?,
+            "merge_send" => self.merge_send(&a)?,
             "doc_open" => self.doc_open(&a)?,
             "doc_batch" => self.doc_batch(&a)?,
             "doc_list" => json!({ "documents": self.session.docs().iter().map(summary).collect::<Vec<_>>() }),

@@ -55,6 +55,7 @@ macro_rules! mcp_usage {
 
 mod check;
 mod commands;
+mod mail;
 mod options;
 mod run;
 mod ui;
@@ -89,6 +90,9 @@ pdfcraft-cli tools                                       automation tools and th
 pdfcraft-cli run    <tool> [key=value …] [--root DIR] [--out image.png]
 pdfcraft-cli run    --script steps.json [--root DIR] [--report]
                       [{\"tool\": \"doc_open\", \"args\": {…}}, …]; --report prints one JSON document for the run
+                    run and mcp also take --smtp-config smtp.json [--smtp-password-file FILE]: the mail server
+                      merge_send sends through (JSON: host, port, security, username, from_name, from_address);
+                      the password comes from the owner-only file or PDFCRAFT_SMTP_PASSWORD, never an argument
 ",
     mcp_usage!(),
     "\

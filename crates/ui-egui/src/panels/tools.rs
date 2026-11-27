@@ -171,6 +171,10 @@ fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) 
         crate::measure_ui::panel(app, ui);
         return;
     }
+    if g.id == "mailmerge" {
+        crate::mailmerge_ui::panel(app, ui);
+        return;
+    }
     // Add a stamp: the palette.
     if g.id == "stamp" {
         stamp_palette(app, ui);

@@ -81,6 +81,21 @@ fn comment_ref(mut extra: Value) -> Value {
     extra
 }
 
+/// The arguments every mail merge tool takes, plus `extra`.
+fn merge_args(extra: Value) -> Value {
+    let mut p = json!({
+        "doc": doc(),
+        "setup": {"type":"string","description":"A .mailmerge.json merge setup (relative to --root when set)."},
+        "setup_json": {"type":"object","description":"The merge setup inline: {format: \"pdfcraft-mail-merge\", version: 1, fields: [{page, rect, text, style?, fit?}], output?: {file_name}, email?: {recipient_column, subject, body, attach, attachment_name}}."},
+        "data": {"type":"string","description":"The recipient table (default the setup's data, relative to the setup file)."},
+        "rows": {"type":"string","maxLength":4096,"description":"Rows to use, counting from 1, such as \"1-5,8\" (default all)."}
+    });
+    if let (Some(p), Value::Object(e)) = (p.as_object_mut(), extra) {
+        p.extend(e);
+    }
+    p
+}
+
 fn schema(props: Value, required: &[&str]) -> Value {
     json!({ "type": "object", "properties": props, "required": required, "additionalProperties": false })
 }
@@ -143,6 +158,40 @@ pub fn tools() -> Vec<ToolDef> {
                 "prefix": {"type":"string","maxLength":128,"description":"Bates prefix, up to 128 characters; cannot contain # or >>."}, "suffix": {"type":"string","maxLength":128,"description":"Bates suffix, up to 128 characters; cannot contain # or >>."},
                 "dry_run": {"type":"boolean","description":"Return each file's inclusive number interval without writing (default false). Output collisions are checked conservatively: Windows compares case-insensitively, while Unix preserves case, so case-sensitive Windows and case-insensitive Unix volumes can differ from normal runs."}
             }), &["files"])),
+        t("merge_preview", "Preview a mail merge row", "Mail merge: check a merge setup (a .mailmerge.json file, or setup_json inline) against an open template and a recipient table (CSV, semicolon or tab-delimited; UTF-8, UTF-16 or Windows-1252), and show one row: its values, output file name, the email it would get, and issues (characters the standard fonts can't draw, empty cells, text wider than its box, bad addresses). check_all lists every row with a blocking issue. Field rects are [x0, y0, x1, y1] in points from the top-left of the displayed page; text uses {column} placeholders, {row} for the row number, {{ and }} for braces.")
+            .ro()
+            .cmd("mailmerge.preview")
+            .with(schema(json!(merge_args(json!({
+                "row": {"type":"integer","minimum":1,"description":"Row to show, counting from 1 (default 1)."},
+                "check_all": {"type":"boolean","description":"Also list every row whose PDF or email can't be made (default false)."}
+            }))), &["doc"])),
+        t("merge_generate", "Generate mail merge PDFs", "Mail merge: make one PDF per table row from the open template and the setup's fields, into out_dir, named by the setup's file name pattern (or file_name) made safe and unique. Every output path is checked first; an existing file is never replaced, so the call is refused before anything is written. The open document is not changed. Rows that fail (such as a name the standard fonts can't draw) are reported and the others continue unless stop_on_error. Returns completed, failed and skipped counts and a result per row.")
+            .destructive()
+            .cmd("mailmerge.generate")
+            .with(schema(json!(merge_args(json!({
+                "out_dir": {"type":"string","description":"Existing folder for the PDFs."},
+                "file_name": {"type":"string","maxLength":512,"description":"File name pattern with {column} placeholders (default the setup's)."},
+                "dry_run": {"type":"boolean","description":"List the files and issues without writing (default false)."},
+                "stop_on_error": {"type":"boolean","description":"Stop at the first failed row (default false)."}
+            }))), &["doc","out_dir"])),
+        t("merge_send", "Generate and email mail merge PDFs", "Mail merge: make each row's PDF and email it to the row's address through the mail server the host was started with (pdfcraft-cli --smtp-config); SMTP settings and passwords are never arguments. eml_dir writes each message as an .eml file instead of sending (from is then required). out_dir also keeps the PDFs. Messages are sent one at a time with delay_ms between them; a message the server refuses is reported as failed, never as sent. Sending again sends again. dry_run lists recipients, subjects and issues without sending.")
+            .destructive()
+            .cmd("mailmerge.send")
+            .with(schema(json!(merge_args(json!({
+                "recipient_column": {"type":"string","description":"Column with each recipient's address (default the setup's, else email)."},
+                "subject": {"type":"string","maxLength":998,"description":"Subject with {column} placeholders (default the setup's)."},
+                "body": {"type":"string","maxLength":100000,"description":"Plain-text body with {column} placeholders (default the setup's)."},
+                "attach": {"type":"boolean","description":"Attach the row's PDF (default true)."},
+                "attachment_name": {"type":"string","maxLength":512,"description":"Attachment name pattern (default the output file name)."},
+                "delay_ms": {"type":"integer","minimum":0,"maximum":600000,"description":"Pause after each message (default 2000)."},
+                "out_dir": {"type":"string","description":"Also write the PDFs to this existing folder."},
+                "eml_dir": {"type":"string","description":"Write .eml files to this existing folder instead of sending."},
+                "from": {"type":"string","description":"Sender address, for eml_dir and dry_run when no mail server is configured."},
+                "from_name": {"type":"string","maxLength":256,"description":"Sender name with from."},
+                "file_name": {"type":"string","maxLength":512,"description":"File name pattern (default the setup's)."},
+                "dry_run": {"type":"boolean","description":"List what would be sent without sending (default false)."},
+                "stop_on_error": {"type":"boolean","description":"Stop at the first failed row (default false)."}
+            }))), &["doc"])),
         t("doc_batch", "Process files and folders", "Run convert, ocr and/or optimize over files and folders, one file at a time. recursive defaults to false. Preserve paths relative to each selected folder inside out_dir; duplicate inputs run once. Skip unsupported files, links and the output subtree. Existing outputs receive numbered names and are never replaced. Continue after per-file errors unless stop_on_error is true. Return completed/failed/skipped counts and per-file results. Discovery is bounded to 10000 entries and 64 folder levels. Convert must be first; each step can appear once. OCR uses installed models. Optimize uses Reduce File Size settings, optionally overriding target ppi (threshold 1.5 times ppi; black-and-white images go to the larger of ppi and 300) and JPEG quality; a larger candidate keeps the original bytes. Sources and open documents are unchanged.")
             .with(schema(json!({
                 "paths": {"type":"array","items":{"type":"string"},"minItems":1,"maxItems":1000},

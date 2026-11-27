@@ -114,6 +114,8 @@ pub(crate) const CHECK_OPTIONS: &[OptionSpec] = &[
 
 pub(crate) const RUN_OPTIONS: &[OptionSpec] = &[
     OptionSpec { name: "--root", takes_value: true },
+    OptionSpec { name: "--smtp-config", takes_value: true },
+    OptionSpec { name: "--smtp-password-file", takes_value: true },
     OptionSpec { name: "--script", takes_value: true },
     OptionSpec { name: "--out", takes_value: true },
     OptionSpec { name: "--report", takes_value: false },
@@ -127,8 +129,12 @@ pub(crate) const UI_OPTIONS: &[OptionSpec] = &[
 ];
 
 #[cfg(feature = "mcp")]
-pub(crate) const MCP_OPTIONS: &[OptionSpec] =
-    &[OptionSpec { name: "--root", takes_value: true }, OptionSpec { name: "--compact", takes_value: false }];
+pub(crate) const MCP_OPTIONS: &[OptionSpec] = &[
+    OptionSpec { name: "--root", takes_value: true },
+    OptionSpec { name: "--compact", takes_value: false },
+    OptionSpec { name: "--smtp-config", takes_value: true },
+    OptionSpec { name: "--smtp-password-file", takes_value: true },
+];
 
 /// The arguments that are not options or their values. Which tokens are values is the spec's
 /// answer: skipping the one after every option made `check-one --edit file.pdf` report "missing

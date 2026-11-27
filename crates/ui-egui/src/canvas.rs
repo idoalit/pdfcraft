@@ -372,6 +372,8 @@ pub struct PageSession {
     /// Commenting state: selected comment, the comments tool, composer.
     pub comments: crate::comments::CommentView,
     pub measure: crate::measure_ui::MeasureView,
+    /// Mail merge: the setup being made, its table and the fields over the pages.
+    pub mailmerge: crate::mailmerge_ui::MergeView,
     /// Form filling state: the focused field.
     pub forms: crate::forms_ui::FormView,
     /// Prepare a form: the selected field and the gesture in progress.
@@ -454,6 +456,7 @@ impl PageSession {
             pictures: Default::default(),
             comments: crate::comments::CommentView::from_info(info),
             measure: Default::default(),
+            mailmerge: Default::default(),
             forms: Default::default(),
             prepare: Default::default(),
             calc_order: Default::default(),

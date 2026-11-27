@@ -59,6 +59,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("redact", Class::Layer(4)),
     ("audit", Class::Layer(4)),
     ("xfdf", Class::Layer(4)),
+    ("mailmerge", Class::Layer(4)),
     ("sign", Class::Layer(4)),
     ("ocr", Class::Layer(4)),
     ("create", Class::Layer(4)),
@@ -83,6 +84,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("ui-common", Class::Layer(7)),
     ("ui-egui", Class::Layer(7)),
     ("automation", Class::Layer(7)),
+    ("smtp", Class::Layer(7)),
     // test support
     ("testkit", Class::Testkit),
     ("oracle", Class::Testkit),
@@ -108,6 +110,7 @@ pub const SIDEWAYS: &[(&str, &str)] = &[
     ("ui-egui", "ui-common"),
     ("ui-egui", "platform"),
     ("automation", "platform"),
+    ("ui-egui", "smtp"),
 ];
 
 /// External crates that constitute a UI toolkit / windowing dependency (prefix match with `*`).

@@ -233,7 +233,8 @@ pub(crate) fn tool_selects_text(tool: QuickTool, preparing: bool) -> bool {
         | QuickTool::Link
         | QuickTool::SignArea { .. }
         | QuickTool::MarqueeZoom
-        | QuickTool::Snapshot => false,
+        | QuickTool::Snapshot
+        | QuickTool::MergeFields => false,
     }
 }
 
@@ -417,6 +418,7 @@ pub(crate) fn page_tool<'a>(
         QuickTool::Link => Arm::Area(Box::new(LinkTool::new(session, cx.pages, cx.info, *press))),
         QuickTool::SignArea { certify } => Arm::SignArea(SignAreaTool::new(certify, &mut session.box_drag, cx.pages, cx.rotation, cx.info)),
         QuickTool::Snapshot => Arm::Snapshot(SnapshotTool::new(&mut session.box_drag, cx.pages, cx.rotation, size)),
+        QuickTool::MergeFields => Arm::Area(Box::new(crate::tools::mailmerge_ui::MergeTool::new(session, xforms, cx.info))),
     };
     PageTool {
         arm,

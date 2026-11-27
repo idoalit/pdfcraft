@@ -74,6 +74,25 @@ impl Print {
     pub const KEY: &'static str = "print";
 }
 
+/// Mail merge email: the SMTP server and sender. Never the password.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Mail {
+    pub host: Option<String>,
+    pub port: Option<u16>,
+    /// `starttls`, `tls` or `none`.
+    pub security: Option<String>,
+    pub username: Option<String>,
+    pub from_name: Option<String>,
+    pub from_address: Option<String>,
+    pub delay_ms: Option<u64>,
+}
+
+impl Mail {
+    /// The table's name in `config.toml`.
+    pub const KEY: &'static str = "mail";
+}
+
 /// Display defaults, units, language, Fill & Sign defaults and panel switches.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -224,6 +243,7 @@ impl Session {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PdfCraftSettings {
+    pub mail: Mail,
     pub layout: Layout,
     pub print: Print,
     pub behavior: Behavior,
@@ -672,7 +692,8 @@ pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
 
     let session = Session { last_session: root.get("last_session").and_then(session_text) };
 
-    (PdfCraftSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }, errors)
+    // Mail merge email settings are newer than the last release's file.
+    (PdfCraftSettings { mail: Mail::default(), layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }, errors)
 }
 
 /// A saved session as the JSON text of the current [`craft::platform::session::Session`]. The last

@@ -30,9 +30,11 @@ use crate::gates::root;
 /// The packages the batch path is built from.
 const PACKAGES: &[&str] = &["pdfcraft-cli", "pdfcraft-automation", "pdfcraft-engine"];
 
-/// Crates that can open a socket: HTTP clients, TLS stacks, async runtimes, socket wrappers and
-/// libcurl bindings.
-const NETWORK_CRATES: &[&str] = &["curl", "hyper", "isahc", "minreq", "native-tls", "reqwest", "socket2", "tokio", "ureq"];
+/// Crates that can open a socket: HTTP clients, mail clients, TLS stacks, async runtimes, socket
+/// wrappers and libcurl bindings. `lettre` is mail merge's SMTP client (`pdfcraft-smtp`): only
+/// `pdfcraft-cli` may reach it, for `--smtp-config`; the engine and the automation tools take a
+/// `Mailer` from their host and must not.
+const NETWORK_CRATES: &[&str] = &["curl", "hyper", "isahc", "lettre", "minreq", "native-tls", "reqwest", "socket2", "tokio", "ureq"];
 
 /// The resolved dependency graph of the workspace, relative to the repository root.
 const LOCKFILE: &str = "Cargo.lock";

@@ -1,0 +1,19 @@
+[package]
+name = "pdfcraft-smtp"
+description = "Mail merge sending over SMTP (STARTTLS or TLS, system certificate checks) behind pdfcraft-mailmerge's Mailer trait"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pdfcraft-mailmerge = { workspace = true }
+serde = { workspace = true }
+zeroize = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# MIT. SMTP only: no message builder (its quoted-printable dependency is 0BSD), no native-tls, no
+# pool. rustls with ring and the system's certificate verifier, both already in the tree.
+lettre = { version = "0.11.24", default-features = false, features = ["smtp-transport", "rustls", "ring", "rustls-platform-verifier"] }

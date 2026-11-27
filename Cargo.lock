@@ -3222,6 +3222,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "email_address"
+version = "0.2.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ab6bbd053d3cdc62ba3de82aae11530a97bbd5b3a572fbdbcd0f0e545e3ff21"
+
+[[package]]
 name = "emath"
 version = "0.37.0"
 source = "git+https://github.com/storytold/egui.git?rev=f5025284445ea19c35f746d96fc0b75468b3f560#f5025284445ea19c35f746d96fc0b75468b3f560"
@@ -4991,6 +4997,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
 
 [[package]]
+name = "lettre"
+version = "0.11.24"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f294f3d7cdb313e578acef7d7727d4e8d897e0fcd0d6d58c19959cec95073f19"
+dependencies = [
+ "base64 0.23.1",
+ "email_address",
+ "idna",
+ "nom 8.0.0",
+ "percent-encoding",
+ "rustls",
+ "rustls-platform-verifier",
+ "socket2",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.189"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6251,8 +6275,10 @@ dependencies = [
  "pdfcraft-platform",
  "pdfcraft-preflight",
  "pdfcraft-render",
+ "pdfcraft-smtp",
  "serde_json",
  "winresource",
+ "zeroize",
 ]
 
 [[package]]
@@ -6356,6 +6382,7 @@ dependencies = [
  "pdfcraft-forms",
  "pdfcraft-geom",
  "pdfcraft-js",
+ "pdfcraft-mailmerge",
  "pdfcraft-measure",
  "pdfcraft-model",
  "pdfcraft-ocr",
@@ -6436,6 +6463,19 @@ version = "0.22.0"
 dependencies = [
  "boa_engine",
  "chrono",
+]
+
+[[package]]
+name = "pdfcraft-mailmerge"
+version = "0.22.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "encoding_rs",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -6655,6 +6695,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdfcraft-smtp"
+version = "0.22.0"
+dependencies = [
+ "lettre",
+ "pdfcraft-mailmerge",
+ "serde",
+ "zeroize",
+]
+
+[[package]]
 name = "pdfcraft-testkit"
 version = "0.22.0"
 
@@ -6696,6 +6746,7 @@ dependencies = [
  "pdfcraft-ocr",
  "pdfcraft-platform",
  "pdfcraft-render",
+ "pdfcraft-smtp",
  "pdfcraft-xfa",
  "plist",
  "proptest",

@@ -153,6 +153,7 @@ pub use tools::field_table_ui;
 pub use tools::fill_sign;
 pub use tools::forms_ui;
 use tools::link_ui;
+use tools::mailmerge_ui;
 use tools::measure_ui;
 use tools::object_ui;
 pub use tools::prepare;
@@ -672,6 +673,11 @@ pub struct PdfCraftApp {
     pub bookmark_clipboard: Option<Vec<pdfcraft_engine::OutlineNode>>,
     /// Word Count's options, kept between showings.
     pub(crate) word_count_options: word_count_ui::WordCountOptions,
+    /// Mail merge email: the SMTP server and sender (saved in `config.toml`), the password (this
+    /// session only) and the pause between messages.
+    pub(crate) mail_config: pdfcraft_smtp::SmtpConfig,
+    pub(crate) mail_password: Option<pdfcraft_smtp::Password>,
+    pub(crate) mail_delay_ms: u64,
     pub printer_marks_draft: printer_marks_ui::PrinterMarksDraft,
     pub convert_colours_draft: convert_colours_ui::ConvertColoursDraft,
     pub hairlines_draft: hairlines_ui::HairlinesDraft,

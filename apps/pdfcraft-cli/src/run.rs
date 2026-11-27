@@ -9,10 +9,15 @@ use super::{CliError, stdout_line};
 
 pub(crate) fn automation(args: &[String]) -> Result<pdfcraft_automation::Automation, String> {
     let a = pdfcraft_automation::Automation::new();
-    match flag(args, "--root") {
-        Some(root) => a.with_root(root).map_err(|e| format!("--root {root}: {e}")),
-        None => Ok(a),
-    }
+    let a = match flag(args, "--root") {
+        Some(root) => a.with_root(root).map_err(|e| format!("--root {root}: {e}"))?,
+        None => a,
+    };
+    // `merge_send` sends only through a server named here; without one it refuses.
+    Ok(match super::mail::host(args)? {
+        Some(host) => a.with_mailer(host),
+        None => a,
+    })
 }
 
 pub(crate) fn tools() -> Result<(), CliError> {

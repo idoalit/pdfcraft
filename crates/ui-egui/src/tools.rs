@@ -9,6 +9,7 @@ pub mod field_table_ui;
 pub mod fill_sign;
 pub mod forms_ui;
 pub(super) mod link_ui;
+pub(crate) mod mailmerge_ui;
 pub(super) mod measure_ui;
 pub(super) mod object_ui;
 pub mod prepare;

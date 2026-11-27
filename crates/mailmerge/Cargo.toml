@@ -1,0 +1,21 @@
+[package]
+name = "pdfcraft-mailmerge"
+description = "Mail merge: recipient tables (CSV and tab-delimited text), {column} placeholders, merge setups, safe output names and MIME messages; no PDF, UI or network code"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+chrono = { workspace = true }
+base64 = "0.23"
+# Windows-1252 and UTF-16 text from spreadsheet programs; already in the tree.
+encoding_rs = "0.8"
+
+[dev-dependencies]
+proptest = { workspace = true }

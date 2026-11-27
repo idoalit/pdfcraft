@@ -21,8 +21,11 @@ pdfcraft-cos = { workspace = true }
 pdfcraft-preflight = { workspace = true }
 pdfcraft-automation = { workspace = true }
 pdfcraft-platform = { workspace = true }
+# merge_send's mail server (--smtp-config); the automation tools only see its Mailer.
+pdfcraft-smtp = { workspace = true }
+zeroize = { workspace = true }
 base64 = "0.23"
-craft = { workspace = true, features = ["automation", "atomic"] }
+craft = { workspace = true, features = ["automation", "atomic", "platform"] }
 
 [dev-dependencies]
 # Decodes `render` output in tests/it/owner_password.rs.

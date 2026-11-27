@@ -4948,6 +4948,18 @@ evidence = ["crates/xfdf/src/tests.rs::data_files_merge_into_a_spreadsheet", "cr
 notes = "FDF, XFDF or filled-in PDF forms \u2192 CSV, a column per field and a row per file. CSV header tabs, quotes and line breaks retain field identities through import and save/reopen; ambiguous external table detection remains heuristic."
 
 [[feature]]
+id = "create.mail-merge"
+title = "Mail merge: one PDF per recipient row, optionally emailed"
+area = "J"
+tier = "P3"
+milestone = "M14"
+status = "partial"
+commands = ["mailmerge.open", "mailmerge.load_data", "mailmerge.open_setup", "mailmerge.save_setup", "mailmerge.add_field", "mailmerge.preview", "mailmerge.generate", "mailmerge.send", "mailmerge.email_settings"]
+tools = ["merge_preview", "merge_generate", "merge_send"]
+evidence = ["crates/engine/tests/it/mail_merge.rs::each_row_gets_its_own_value_and_the_template_is_untouched", "crates/engine/tests/it/mail_merge.rs::a_name_the_standard_fonts_cannot_draw_fails_only_its_row", "crates/engine/tests/it/mail_merge.rs::sending_mails_each_row_its_own_pdf_and_reports_refusals", "crates/automation/tests/it/mail_merge.rs::generate_writes_one_file_per_good_row_and_reports_the_rest", "crates/automation/tests/it/mail_merge.rs::an_existing_output_refuses_the_whole_run_and_dry_run_writes_nothing", "crates/automation/tests/it/mail_merge.rs::send_reports_a_refused_message_as_failed_not_sent", "crates/mailmerge/tests/it/table.rs::quoted_cells_keep_delimiters_quotes_and_line_breaks", "crates/mailmerge/tests/it/mime.rs::a_line_break_in_a_value_adds_no_header"]
+notes = "A template PDF plus a recipient table (CSV, semicolon or tab-delimited; UTF-8, UTF-16 or Windows-1252) and a sidecar setup (`<template>.mailmerge.json`): text fields with {column} placeholders placed on pages, a file name pattern, and an email subject and body. Each row's PDF is the template with the fields added as page content in the standard 14 fonts (Helvetica, Times, Courier); a row with characters they can't draw fails with the character and column named, and the others continue. Optional shrink-to-fit. Email goes through SMTP (STARTTLS or TLS) one message at a time with a pause, or to .eml files; refused messages are reported as failed. Missing: embedded custom fonts, one combined PDF of all rows, spreadsheet (.xlsx) input, OAuth2 sign-in, a saved password."
+
+[[feature]]
 id = "form.flatten-fields"
 title = "Flatten form fields"
 area = "F"

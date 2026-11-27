@@ -25,6 +25,7 @@ mod forms;
 mod hairlines;
 mod layers;
 mod links;
+mod mailmerge;
 #[cfg(feature = "mcp")]
 pub mod mcp;
 mod measure;
@@ -66,6 +67,7 @@ use error::{Result, failed};
 pub(crate) use json::destination;
 pub use json::view_rect;
 use json::{Args, info, summary};
+pub use mailmerge::MailHost;
 use pages::{DEFAULT_DPI, MAX_DPI, encode_png, rendered_content};
 #[cfg(test)]
 use pages::{FIND_FIRST_BATCH, FIND_MAX_WARNING_BYTES, FIND_MAX_WARNINGS, extract_parallel};
@@ -101,6 +103,8 @@ pub struct Automation {
     next_ocr_review: u64,
     /// What object_copy copied, for object_paste into any open document.
     objects_clipboard: Option<pdfcraft_engine::ObjectClipboard>,
+    /// How `merge_send` sends mail; `None` until the host installs a mailer.
+    mail: Option<MailHost>,
 }
 
 impl Default for Automation {
@@ -122,6 +126,7 @@ impl Automation {
             ocr_reviews: HashMap::new(),
             next_ocr_review: 0,
             objects_clipboard: None,
+            mail: None,
         }
     }
 
