@@ -257,15 +257,21 @@ fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) 
     }
 }
 
-/// Whether the Tools panel shows a tool whose actions sit in a footer pinned under the body: Redact a PDF's.
+/// Whether the Tools panel shows a tool whose actions sit in a footer pinned under the body: Redact a PDF's and
+/// Mail merge's.
 pub(crate) fn has_footer(app: &PdfCraftApp) -> bool {
-    app.left == LeftPanel::Tool("redact") && !(app.active.is_some() && crate::organize_panel::showing(app))
+    let pinned = app.left == LeftPanel::Tool("redact") || (app.left == LeftPanel::Tool("mailmerge") && app.active.is_some());
+    pinned && !(app.active.is_some() && crate::organize_panel::showing(app))
 }
 
 /// The Tools panel's pinned footer: Redact a PDF's mark count, Clear all and Redact all, in view while the body
 /// scrolls, as production pinned them.
 pub(crate) fn footer(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     if !has_footer(app) {
+        return;
+    }
+    if app.left == LeftPanel::Tool("mailmerge") {
+        crate::mailmerge_ui::footer(app, ui);
         return;
     }
     let marks = app.active_ids().and_then(|(_, id)| app.session.get(id)).map_or(0, |d| d.redaction_marks());

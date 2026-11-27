@@ -13,12 +13,14 @@ use craft::ui::buttons::Button;
 use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
 use craft::ui::choice::{Checkbox, Segmented};
 use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use craft::ui::display::{Shade, Text};
 use craft::ui::fonts::FontRef;
 use craft::ui::form::Field;
 use craft::ui::list::{List, ListRow};
 use craft::ui::notices::Notice;
 use craft::ui::pickers::Select;
 use craft::ui::primitives::{DocRun, DocText, Draw, HAlign, PaintShape, StrokeWidth};
+use craft::ui::sections::Section;
 use craft::ui::style::DataColor;
 use craft::ui::text::{NumberField, TextField};
 use egui::{CornerRadius, Pos2, Rect};
@@ -366,134 +368,185 @@ pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             load_setup_from(app, index, &path);
         }
     }
+    let issues = check(app, index, id, generation);
     let mut run: Option<&'static str> = None;
     let m = &mut app.views[index].session.mailmerge;
+    let mut quick_tool = false;
 
-    // Recipients.
-    Field::new(tl!("Recipients")).id_salt("mm-data").show(ui, |ui, _| {
-        if Button::new(tl!("Load recipient data…")).show(ui).clicked() {
+    // 1. Recipients.
+    Section::new(tl!("1. Recipients")).id_salt("mm-sec-data").show(ui, |ui, _| {
+        match &m.table {
+            None => {
+                Notice::new(Tone::Neutral, tl!("Load a CSV file with one row per recipient and a header row of column names.")).show(ui);
+            }
+            Some(t) => {
+                let summary = crate::i18n::fmt(
+                    tl!("{name}: {rows} rows, {columns} columns"),
+                    &[("name", &m.data_name), ("rows", &t.rows.len().to_string()), ("columns", &t.columns.len().to_string())],
+                );
+                Notice::new(Tone::Good, summary).show(ui);
+            }
+        }
+        if Button::new(if m.table.is_some() { tl!("Load other recipient data…") } else { tl!("Load recipient data…") }).show(ui).clicked() {
             run = Some("mailmerge.load_data");
         }
     });
-    match &m.table {
-        None => {
-            Notice::new(Tone::Neutral, tl!("Load a CSV file with one row per recipient and a header row of column names.")).show(ui);
-        }
-        Some(t) => {
-            let summary = crate::i18n::fmt(
-                tl!("{name}: {rows} rows, {columns} columns"),
-                &[("name", &m.data_name), ("rows", &t.rows.len().to_string()), ("columns", &t.columns.len().to_string())],
-            );
-            Notice::new(Tone::Good, summary).show(ui);
-        }
-    }
 
-    // Columns: drag one onto the page, or pick it and click the page, or place it at once.
+    // 2. Fields: drag a column onto the page, or pick it and click the page, or place it at once.
     if let Some(t) = m.table.clone() {
-        Notice::new(Tone::Neutral, tl!("Drag a column onto the page, or click it and then click the page.")).show(ui);
-        for (i, column) in t.columns.iter().enumerate() {
-            let label = format!("{{{column}}}");
-            let armed = m.armed.as_deref() == Some(column.as_str());
-            let chip = ui.dnd_drag_source(egui::Id::unique(("mailmerge-column", i)), ColumnDrag(column.clone()), |ui| {
-                Button::new(if armed { crate::i18n::fmt(tl!("{column} — click the page"), &[("column", &label)]) } else { label.clone() })
-                    .tooltip(crate::i18n::fmt(tl!("Place column {column} on the page"), &[("column", column)]))
-                    .show(ui)
-                    .clicked()
-            });
-            if chip.inner {
-                m.armed = if armed { None } else { Some(column.clone()) };
-                app.quick_tool = QuickTool::MergeFields;
+        Section::new(tl!("2. Place data on the page")).id_salt("mm-sec-fields").show(ui, |ui, _| {
+            Text::new(tl!("Drag a column onto the page, or click it and then click the page.")).shade(Shade::Muted).show(ui);
+            for (i, column) in t.columns.iter().enumerate() {
+                let label = format!("{{{column}}}");
+                let armed = m.armed.as_deref() == Some(column.as_str());
+                let chip = ui.dnd_drag_source(egui::Id::unique(("mailmerge-column", i)), ColumnDrag(column.clone()), |ui| {
+                    Button::new(if armed { crate::i18n::fmt(tl!("{column} — click the page"), &[("column", &label)]) } else { label.clone() })
+                        .tooltip(crate::i18n::fmt(tl!("Place column {column} on the page"), &[("column", column)]))
+                        .show(ui)
+                        .clicked()
+                });
+                if chip.inner {
+                    m.armed = if armed { None } else { Some(column.clone()) };
+                    quick_tool = true;
+                }
             }
-        }
-        if let Some(column) = m.armed.clone()
-            && Button::new(tl!("Place on page")).tooltip(tl!("Put the column in the middle of the current page")).show(ui).clicked()
-        {
-            let at = [(page_width - NEW_WIDTH.min(page_width)) / 2.0, page_height / 2.0];
-            m.place(current, at, page_width, &column);
-            app.quick_tool = QuickTool::MergeFields;
-        }
-    }
-
-    // Placed fields.
-    if !m.setup.fields.is_empty() {
-        let mut selection = Selection::default();
-        if let Some(s) = m.selected {
-            selection.lead = Some(s);
-        }
-        let fields = &m.setup.fields;
-        let out = List::new(tl!("Fields")).select(SelectMode::Single).selection(Bind::bound(&mut selection)).show_items(
-            ui,
-            &Rows(fields.len()),
-            &mut |&at, _| {
-                let f = &fields[at];
-                ListRow::new(crate::i18n::fmt(tl!("Page {page}: {text}"), &[("page", &f.page.to_string()), ("text", &f.text)]))
-            },
-        );
-        if out.events.iter().any(|e| matches!(e, CollectionEvent::Activate(_) | CollectionEvent::Selection(_) | CollectionEvent::LeadMoved { .. })) {
-            m.selected = selection.lead;
-            app.quick_tool = QuickTool::MergeFields;
-        }
-    }
-    let unknown = m.table.as_ref().map(|t| m.setup.unknown_columns(&t.columns)).unwrap_or_default();
-    if !unknown.is_empty() {
-        Notice::new(Tone::Bad, crate::i18n::fmt(tl!("No column named: {names}"), &[("names", &unknown.join(", "))])).show(ui);
-    }
-    if let Some(i) = m.selected.filter(|i| *i < m.setup.fields.len()) {
-        field_editor(ui, m, i, pages);
-    }
-
-    // The style new fields get, when no field is selected.
-    if m.selected.is_none() {
-        Field::new(tl!("New fields")).id_salt("mm-new-style").show(ui, |ui, _| {
-            style_editor(ui, &mut m.style, "mm-new");
+            if let Some(column) = m.armed.clone()
+                && Button::new(tl!("Place on page")).tooltip(tl!("Put the column in the middle of the current page")).show(ui).clicked()
+            {
+                let at = [(page_width - NEW_WIDTH.min(page_width)) / 2.0, page_height / 2.0];
+                m.place(current, at, page_width, &column);
+                quick_tool = true;
+            }
+            if !m.setup.fields.is_empty() {
+                let mut selection = m.selected.map_or_else(Selection::default, Selection::single);
+                let fields = &m.setup.fields;
+                let out = List::new(tl!("Fields on the page")).select(SelectMode::Single).selection(Bind::bound(&mut selection)).show_items(
+                    ui,
+                    &Rows(fields.len()),
+                    &mut |&at, _| {
+                        let f = &fields[at];
+                        ListRow::new(crate::i18n::fmt(tl!("Page {page}: {text}"), &[("page", &f.page.to_string()), ("text", &f.text)]))
+                    },
+                );
+                if out
+                    .events
+                    .iter()
+                    .any(|e| matches!(e, CollectionEvent::Activate(_) | CollectionEvent::Selection(_) | CollectionEvent::LeadMoved { .. }))
+                {
+                    m.selected = selection.lead.or_else(|| selection.items.first().copied());
+                    quick_tool = true;
+                }
+            }
+            let unknown = m.setup.unknown_columns(&t.columns);
+            if !unknown.is_empty() {
+                Notice::new(Tone::Bad, crate::i18n::fmt(tl!("No column named: {names}"), &[("names", &unknown.join(", "))])).show(ui);
+            }
         });
     }
 
-    // Output names.
-    let before = m.setup.output.file_name.clone();
-    Field::new(tl!("File name")).id_salt("mm-file-name").show(ui, |ui, _| {
-        TextField::new(tl!("File name"), Bind::bound(&mut m.setup.output.file_name)).placeholder("Sertifikat {nama}.pdf").show(ui);
-    });
-    m.dirty |= before != m.setup.output.file_name;
+    // 3. Format: the selected field's, else the one new fields get.
+    match m.selected.filter(|i| *i < m.setup.fields.len()) {
+        Some(i) => {
+            Section::new(tl!("3. Format of the selected field")).id_salt("mm-sec-format").show(ui, |ui, _| {
+                field_editor(ui, m, i, pages);
+            });
+        }
+        None => {
+            Section::new(tl!("3. Format")).id_salt("mm-sec-format").show(ui, |ui, _| {
+                let hint = if m.setup.fields.is_empty() {
+                    tl!("Fields you place get this format.")
+                } else {
+                    tl!("Click a field on the page or in the list above to change its text and format. Fields you place next get this format.")
+                };
+                Text::new(hint).shade(Shade::Muted).show(ui);
+                style_editor(ui, &mut m.style, "mm-new");
+            });
+        }
+    }
 
-    // Email.
-    email_editor(ui, m);
-
-    // Preview.
+    // 4. Preview.
     if let Some(t) = m.table.clone() {
-        let rows = t.rows.len();
-        let mut row = Some((m.preview_row + 1) as f64);
-        Field::new(tl!("Preview row")).id_salt("mm-preview-row").show(ui, |ui, _| {
-            NumberField::new(tl!("Preview row"), Bind::bound(&mut row)).range(1.0..=rows.max(1) as f64).step(1.0).show(ui);
+        Section::new(tl!("4. Preview")).id_salt("mm-sec-preview").show(ui, |ui, _| {
+            let rows = t.rows.len();
+            let mut row = Some((m.preview_row + 1) as f64);
+            Field::new(tl!("Preview row")).id_salt("mm-preview-row").show(ui, |ui, _| {
+                NumberField::new(tl!("Preview row"), Bind::bound(&mut row)).range(1.0..=rows.max(1) as f64).step(1.0).show(ui);
+            });
+            m.preview_row = row.map_or(m.preview_row, |r| (r.round().max(1.0) as usize - 1).min(rows.saturating_sub(1)));
+            let values: Vec<String> =
+                t.columns.iter().zip(t.rows.get(m.preview_row).cloned().unwrap_or_default()).map(|(c, v)| format!("{c}: {v}")).collect();
+            Notice::new(Tone::Neutral, crate::i18n::fmt(tl!("Row {n}"), &[("n", &(m.preview_row + 1).to_string())])).lines(values).show(ui);
+            match &issues {
+                Some(Ok(issues)) if !issues.is_empty() => {
+                    let blocks = issues.iter().any(Issue::blocks);
+                    let lines: Vec<String> = issues.iter().map(ToString::to_string).collect();
+                    let title = if blocks { tl!("This row can't be made") } else { tl!("Check this row") };
+                    Notice::new(if blocks { Tone::Bad } else { Tone::Warn }, title).lines(lines).show(ui);
+                }
+                Some(Ok(_)) => {
+                    Notice::new(Tone::Good, tl!("This row is ready.")).show(ui);
+                }
+                Some(Err(e)) => {
+                    Notice::new(Tone::Bad, e.clone()).show(ui);
+                }
+                None => {}
+            }
+            if Button::new(tl!("Open preview of this row"))
+                .enabled(!m.setup.fields.is_empty())
+                .tooltip(tl!("Make this row's PDF exactly as Generate does and open it in a new tab"))
+                .show(ui)
+                .clicked()
+            {
+                run = Some("mailmerge.preview");
+            }
         });
-        m.preview_row = row.map_or(m.preview_row, |r| (r.round().max(1.0) as usize - 1).min(rows.saturating_sub(1)));
-        let values: Vec<String> =
-            t.columns.iter().zip(t.rows.get(m.preview_row).cloned().unwrap_or_default()).map(|(c, v)| format!("{c}: {v}")).collect();
-        Notice::new(Tone::Neutral, crate::i18n::fmt(tl!("Row {n}"), &[("n", &(m.preview_row + 1).to_string())])).lines(values).show(ui);
-    }
-    let issues = check(app, index, id, generation);
-    let m = &mut app.views[index].session.mailmerge;
-    match issues {
-        Some(Ok(issues)) if !issues.is_empty() => {
-            let blocks = issues.iter().any(Issue::blocks);
-            let lines: Vec<String> = issues.iter().map(ToString::to_string).collect();
-            let title = if blocks { tl!("This row can't be made") } else { tl!("Check this row") };
-            Notice::new(if blocks { Tone::Bad } else { Tone::Warn }, title).lines(lines).show(ui);
-        }
-        Some(Ok(_)) => {
-            Notice::new(Tone::Good, tl!("This row is ready.")).show(ui);
-        }
-        Some(Err(e)) => {
-            Notice::new(Tone::Bad, e).show(ui);
-        }
-        None => {}
     }
 
-    // Setup and run.
+    // 5. Output and email.
+    Section::new(tl!("5. File names and email")).id_salt("mm-sec-output").show(ui, |ui, _| {
+        let before = m.setup.output.file_name.clone();
+        Field::new(tl!("File name")).id_salt("mm-file-name").show(ui, |ui, _| {
+            TextField::new(tl!("File name"), Bind::bound(&mut m.setup.output.file_name)).placeholder("Sertifikat {nama}.pdf").show(ui);
+        });
+        m.dirty |= before != m.setup.output.file_name;
+        email_editor(ui, m);
+        if Button::new(tl!("Email settings…")).enabled(!cfg!(target_arch = "wasm32")).show(ui).clicked() {
+            run = Some("mailmerge.email_settings");
+        }
+    });
+
+    // 6. The setup file.
+    Section::new(tl!("6. Merge setup")).id_salt("mm-sec-setup").initially_open(false).show(ui, |ui, _| {
+        Text::new(tl!("Save the fields, formats and email next to the template to use them again.")).shade(Shade::Muted).show(ui);
+        if Button::new(tl!("Open merge setup…")).show(ui).clicked() {
+            run = Some("mailmerge.open_setup");
+        }
+        if Button::new(if m.dirty { tl!("Save merge setup… (unsaved changes)") } else { tl!("Save merge setup…") }).show(ui).clicked() {
+            run = Some("mailmerge.save_setup");
+        }
+    });
+
+    if quick_tool {
+        app.quick_tool = QuickTool::MergeFields;
+    }
+    if let Some(cmd) = run {
+        app.run_command(ui.ctx(), cmd);
+    }
+}
+
+/// The Mail merge actions, pinned under the panel's body so they stay in view while it scrolls.
+pub(crate) fn footer(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+    let Some((index, _)) = app.active_ids() else { return };
+    let m = &app.views[index].session.mailmerge;
     let ready = m.table.is_some() && !m.setup.fields.is_empty();
+    let has_email = m.setup.email.is_some();
     let browser = cfg!(target_arch = "wasm32");
     let unavailable = tl!("Not available in the browser");
-    if Button::new(tl!("Open preview of this row")).enabled(ready).show(ui).clicked() {
+    let mut run: Option<&'static str> = None;
+    if !ready {
+        Text::new(tl!("Load recipient data and place at least one field to generate.")).shade(Shade::Muted).show(ui);
+    }
+    if Button::new(tl!("Preview row")).enabled(ready).tooltip(tl!("Open the preview row's PDF in a new tab")).show(ui).clicked() {
         run = Some("mailmerge.preview");
     }
     let mut generate = Button::new(tl!("Generate PDFs…")).enabled(ready && !browser);
@@ -503,21 +556,16 @@ pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     if generate.show(ui).clicked() {
         run = Some("mailmerge.generate");
     }
-    let mut send = Button::new(tl!("Generate and email…")).enabled(ready && !browser && m.setup.email.is_some());
-    if browser {
-        send = send.tooltip(unavailable);
-    }
+    let mut send = Button::new(tl!("Generate and email…")).enabled(ready && !browser && has_email);
+    send = if browser {
+        send.tooltip(unavailable)
+    } else if !has_email {
+        send.tooltip(tl!("Turn on \"Email each recipient their PDF\" in section 5 first"))
+    } else {
+        send
+    };
     if send.show(ui).clicked() {
         run = Some("mailmerge.send");
-    }
-    if Button::new(tl!("Email settings…")).enabled(!browser).show(ui).clicked() {
-        run = Some("mailmerge.email_settings");
-    }
-    if Button::new(tl!("Open merge setup…")).show(ui).clicked() {
-        run = Some("mailmerge.open_setup");
-    }
-    if Button::new(if m.dirty { tl!("Save merge setup… (unsaved changes)") } else { tl!("Save merge setup…") }).show(ui).clicked() {
-        run = Some("mailmerge.save_setup");
     }
     if let Some(cmd) = run {
         app.run_command(ui.ctx(), cmd);
