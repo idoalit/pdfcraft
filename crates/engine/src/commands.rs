@@ -340,7 +340,7 @@ pub const COMMANDS: &[CommandSpec] = &[
     // Mail merge: one PDF per row of a recipient table, optionally emailed (`crate::mailmerge`).
     c("mailmerge.open", "Mail merge", None, None, Document, "files"),
     c("mailmerge.load_data", "Load recipient data…", None, None, Document, "file-spreadsheet"),
-    c("mailmerge.open_setup", "Open merge setup…", None, None, Document, "open"),
+    c("mailmerge.open_setup", "Open merge setup…", None, None, Document, "folder_open"),
     c("mailmerge.save_setup", "Save merge setup…", None, None, Document, "save"),
     c("mailmerge.add_field", "Place merge field", None, None, Document, "text-cursor-input"),
     c("mailmerge.preview", "Preview merge row", None, None, Document, "file-search"),
