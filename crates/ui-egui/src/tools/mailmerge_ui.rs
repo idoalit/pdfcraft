@@ -940,4 +940,54 @@ mod tests {
         assert_eq!(doc.edit_generation(), generation, "the template is not edited");
         assert!(doc.can_undo().is_none());
     }
+
+    /// With two fields placed, either is picked from the list or by a click on the page, and the
+    /// format section then edits that one.
+    #[test]
+    fn a_field_picked_in_the_list_or_on_the_page_gets_its_own_format() {
+        let bytes = pdfcraft_engine::Session::new().create_from_text("Certificate", "Certificate of participation").unwrap();
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
+            PdfCraftApp::install_runtime(&cc.egui_ctx);
+            let mut app = app();
+            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
+            app.open_bytes(&egui::Context::default(), "certificate.pdf", None, bytes.as_ref().clone()).unwrap();
+            let table = data::read(
+                b"nama,peran
+Ani Lestari,Peserta
+",
+            )
+            .unwrap();
+            let m = &mut app.views[0].session.mailmerge;
+            m.set_table(table, "peserta.csv".into());
+            m.place(0, [100.0, 100.0], 600.0, "nama");
+            m.place(0, [100.0, 300.0], 600.0, "peran");
+            m.selected = None;
+            app.run_command(&cc.egui_ctx, "mailmerge.open");
+            app
+        });
+        h.run_steps(3);
+        assert!(h.query_by_label("3. Format of the selected field").is_none());
+
+        h.get_by_label("Page 1: {nama}").click();
+        h.run_steps(2);
+        assert_eq!(h.state().views[0].session.mailmerge.selected, Some(0), "the list picks the field");
+        assert!(h.query_all_by_label("3. Format of the selected field").next().is_some());
+        h.state_mut().views[0].session.mailmerge.setup.fields[0].style.size = 40.0;
+        h.run_steps(2);
+        let fields = &h.state().views[0].session.mailmerge.setup.fields;
+        assert!(fields[0].style.size > fields[1].style.size, "only the picked field changed");
+
+        // A click on the other field on the page picks it.
+        let page = h.state().views[0].page_screen_rect(0).expect("the page is on screen");
+        let pw = f64::from(h.state().session.get(h.state().views[0].id).unwrap().info.pages[0].width);
+        let zoom = f64::from(page.width()) / pw;
+        let r = h.state().views[0].session.mailmerge.setup.fields[1].rect;
+        let at = egui::pos2(page.min.x + ((r[0] + 20.0) * zoom) as f32, page.min.y + (((r[1] + r[3]) / 2.0) * zoom) as f32);
+        h.event(egui::Event::PointerMoved(at));
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE });
+        }
+        h.run_steps(3);
+        assert_eq!(h.state().views[0].session.mailmerge.selected, Some(1), "a click on the page picks the field under it");
+    }
 }
